@@ -161,6 +161,18 @@ See `.env.example`. Important:
 - **FAISS_INDEX_PATH**, **BM25_INDEX_PATH** – index persistence
 - **FAISS_USE_GPU** – set `true` on DGX Spark for FAISS GPU
 
+## Push to GitHub
+
+After creating a new repository on GitHub (do not add a README or .gitignore), run:
+
+```bash
+git remote add origin https://github.com/YOUR_USERNAME/rag1.git
+git branch -M main
+git push -u origin main
+```
+
+Or with SSH: `git remote add origin git@github.com:YOUR_USERNAME/rag1.git`
+
 ## License
 
 Use and modify as needed; dependencies follow their respective licenses.
