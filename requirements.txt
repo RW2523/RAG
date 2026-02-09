@@ -1,0 +1,39 @@
+# Core
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+sqlalchemy>=2.0.25
+alembic>=1.13.0
+asyncpg>=0.29.0
+psycopg2-binary>=2.9.9
+minio>=7.2.0
+boto3>=1.34.0
+faiss-cpu>=1.7.4
+numpy>=1.26.0
+rank-bm25>=0.2.2
+httpx>=0.26.0
+openai>=1.12.0
+
+# Parsing
+pymupdf>=1.23.0
+pypdf>=4.0.0
+python-docx>=1.1.0
+python-pptx>=0.6.23
+pandas>=2.2.0
+openpyxl>=3.1.2
+trafilatura>=1.6.0
+readability-lxml>=0.8.1
+lxml>=5.1.0
+Pillow>=10.2.0
+
+# OCR / ASR (optional: paddleocr, pytesseract, faster-whisper - install per README)
+pytesseract>=0.3.10
+faster-whisper>=1.0.0
+sentence-transformers>=2.2.2
+
+# Observability
+prometheus-client>=0.19.0
+structlog>=24.1.0
+python-multipart>=0.0.6
+aiofiles>=23.2.1

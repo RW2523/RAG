@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAG Platform – Test UI</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --border: #2a2a32;
+      --text: #e4e4e7;
+      --muted: #71717a;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1rem 1.5rem;
+      line-height: 1.5;
+    }
+    h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    section h2 {
+      font-size: 1rem;
+      margin: 0 0 0.75rem;
+      color: var(--accent);
+    }
+    label { display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: var(--muted); }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      padding: 0.5rem 0.6rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+    textarea { min-height: 60px; resize: vertical; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.secondary {
+      background: var(--border);
+    }
+    button.secondary:hover { background: #3a3a42; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem; }
+    .out {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .out.empty { color: var(--muted); }
+    .out.error { border-color: var(--error); color: #fca5a5; }
+    .out.success { border-color: var(--success); }
+    #chatLog { min-height: 180px; }
+    .msg { margin-bottom: 0.5rem; }
+    .msg.user { color: #93c5fd; }
+    .msg.assistant { color: #a7f3d0; }
+    .tabs { display: flex; gap: 0.25rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .tabs button { border-radius: 6px; }
+    .tabs button.active { background: var(--accent-hover); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>RAG Platform</h1>
+  <p class="subtitle">Single-page UI to test all backend APIs. Base URL: <span id="baseUrl">/</span></p>
+
+  <div class="tabs">
+    <button type="button" data-tab="ingest">Ingest</button>
+    <button type="button" data-tab="stream">Stream Ingest</button>
+    <button type="button" data-tab="docs">Docs</button>
+    <button type="button" data-tab="retrieve">Retrieve</button>
+    <button type="button" data-tab="chat">Chat</button>
+    <button type="button" data-tab="time">Time Query</button>
+  </div>
+
+  <div id="panel-ingest" class="panel">
+    <section>
+      <h2>1. File upload (POST /api/ingest)</h2>
+      <div class="row">
+        <input type="file" id="ingestFile" accept=".pdf,.txt,.docx,.md,.csv,.xlsx,.html" />
+        <button type="button" id="btnIngest">Upload</button>
+      </div>
+      <label>Task status (GET /api/ingest/{task_id})</label>
+      <div class="row">
+        <input type="text" id="taskId" placeholder="task_id from upload" />
+        <button type="button" id="btnTaskStatus">Check status</button>
+      </div>
+      <div id="ingestOut" class="out empty">Response will appear here.</div>
+    </section>
+  </div>
+
+  <div id="panel-stream" class="panel">
+    <section>
+      <h2>2. Stream ingest (POST /api/stream/ingest)</h2>
+      <label>JSON events: text + optional timestamp (e.g. transcript)</label>
+      <textarea id="streamBody" placeholder='[{"text": "Speaker A: Hello.", "timestamp": 0}, {"text": "Speaker B: Hi.", "timestamp": 60}]'></textarea>
+      <button type="button" id="btnStreamIngest">Send stream ingest</button>
+      <div id="streamOut" class="out empty">Response here.</div>
+    </section>
+  </div>
+
+  <div id="panel-docs" class="panel">
+    <section>
+      <h2>3. List docs (GET /api/docs)</h2>
+      <button type="button" id="btnListDocs">List documents</button>
+      <div id="listDocsOut" class="out empty">Response here.</div>
+    </section>
+    <section>
+      <h2>4. Doc detail (GET /api/docs/{doc_id})</h2>
+      <div class="row">
+        <input type="text" id="docId" placeholder="doc_id" />
+        <button type="button" id="btnDocDetail">Get detail</button>
+      </div>
+      <div id="docDetailOut" class="out empty">Response here.</div>
+    </section>
+  </div>
+
+  <div id="panel-retrieve" class="panel">
+    <section>
+      <h2>5. Retrieve (POST /api/retrieve)</h2>
+      <label>Query</label>
+      <input type="text" id="retrieveQuery" placeholder="e.g. What is the main topic?" />
+      <div class="row">
+        <button type="button" id="btnRetrieve">Retrieve</button>
+      </div>
+      <div id="retrieveOut" class="out empty">Ranked chunks + scores here.</div>
+    </section>
+  </div>
+
+  <div id="panel-chat" class="panel">
+    <section>
+      <h2>6. Chat (POST /api/chat, POST /api/chat/stream)</h2>
+      <div class="row">
+        <input type="text" id="chatId" placeholder="Leave empty to create new chat" />
+        <button type="button" id="btnNewChat">New chat</button>
+      </div>
+      <label>Message</label>
+      <div class="row">
+        <input type="text" id="chatMessage" placeholder="Ask a question..." />
+        <button type="button" id="btnChat">Send (non-stream)</button>
+        <button type="button" id="btnChatStream">Send (stream)</button>
+      </div>
+      <div id="chatLog" class="out empty">Chat log and answers here.</div>
+    </section>
+  </div>
+
+  <div id="panel-time" class="panel">
+    <section>
+      <h2>7. Time query (POST /api/retrieve + time_range_minutes_ago)</h2>
+      <label>Query (e.g. “Summarize the last 5 minutes”)</label>
+      <input type="text" id="timeQuery" placeholder="Summarize the last 5 minutes" />
+      <label>Minutes ago</label>
+      <input type="number" id="timeMinutes" value="5" min="1" />
+      <button type="button" id="btnTimeQuery">Retrieve with time filter</button>
+      <div id="timeOut" class="out empty">Response here.</div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = ''; // API always at /api on same origin
+    document.getElementById('baseUrl').textContent = window.location.origin + '/';
+
+    function api(path, options = {}) {
+      const url = (API_BASE || '') + path;
+      return fetch(url, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+      }).then(r => {
+        if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+        const ct = r.headers.get('content-type');
+        return ct && ct.includes('json') ? r.json() : r.text();
+      });
+    }
+
+    function out(id, data, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+      el.classList.remove('empty', 'error', 'success');
+      if (isError) el.classList.add('error');
+      else if (data && typeof data !== 'string') el.classList.add('success');
+    }
+
+    function appendChat(role, text) {
+      const log = document.getElementById('chatLog');
+      log.classList.remove('empty');
+      const p = document.createElement('div');
+      p.className = 'msg ' + role;
+      p.textContent = (role === 'user' ? 'You: ' : 'Assistant: ') + text;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // Tabs
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+    document.querySelector('.tabs button').click();
+
+    // 1. Ingest
+    document.getElementById('btnIngest').addEventListener('click', async () => {
+      const file = document.getElementById('ingestFile').files[0];
+      if (!file) { out('ingestOut', 'Select a file first.', true); return; }
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const r = await fetch('/api/ingest', { method: 'POST', body: fd });
+        const data = r.ok ? await r.json() : { error: r.status + ' ' + r.statusText };
+        out('ingestOut', data, !r.ok);
+        if (data.task_id) document.getElementById('taskId').value = data.task_id;
+      } catch (e) { out('ingestOut', e.message, true); }
+    });
+    document.getElementById('btnTaskStatus').addEventListener('click', async () => {
+      const taskId = document.getElementById('taskId').value.trim();
+      if (!taskId) { out('ingestOut', 'Enter task_id.', true); return; }
+      try {
+        const data = await api('/api/ingest/' + encodeURIComponent(taskId));
+        out('ingestOut', data);
+      } catch (e) { out('ingestOut', e.message, true); }
+    });
+
+    // 2. Stream ingest
+    document.getElementById('btnStreamIngest').addEventListener('click', async () => {
+      let body;
+      try { body = JSON.parse(document.getElementById('streamBody').value || '[]'); } catch (e) {
+        out('streamOut', 'Invalid JSON: ' + e.message, true);
+        return;
+      }
+      try {
+        const data = await api('/api/stream/ingest', { method: 'POST', body: JSON.stringify(body) });
+        out('streamOut', data);
+      } catch (e) { out('streamOut', e.message, true); }
+    });
+
+    // 3. Docs
+    document.getElementById('btnListDocs').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/docs');
+        out('listDocsOut', data);
+      } catch (e) { out('listDocsOut', e.message, true); }
+    });
+    document.getElementById('btnDocDetail').addEventListener('click', async () => {
+      const docId = document.getElementById('docId').value.trim();
+      if (!docId) { out('docDetailOut', 'Enter doc_id.', true); return; }
+      try {
+        const data = await api('/api/docs/' + encodeURIComponent(docId));
+        out('docDetailOut', data);
+      } catch (e) { out('docDetailOut', e.message, true); }
+    });
+
+    // 4. Retrieve
+    document.getElementById('btnRetrieve').addEventListener('click', async () => {
+      const query = document.getElementById('retrieveQuery').value.trim();
+      if (!query) { out('retrieveOut', 'Enter a query.', true); return; }
+      try {
+        const data = await api('/api/retrieve', { method: 'POST', body: JSON.stringify({ query }) });
+        out('retrieveOut', data);
+      } catch (e) { out('retrieveOut', e.message, true); }
+    });
+
+    // 5. Chat
+    document.getElementById('btnNewChat').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/chat/new', { method: 'POST' });
+        document.getElementById('chatId').value = data.chat_id || '';
+        out('chatLog', 'New chat_id: ' + (data.chat_id || data));
+      } catch (e) { out('chatLog', e.message, true); }
+    });
+    document.getElementById('btnChat').addEventListener('click', async () => {
+      const chatId = document.getElementById('chatId').value.trim();
+      const message = document.getElementById('chatMessage').value.trim();
+      if (!message) return;
+      appendChat('user', message);
+      try {
+        const body = { message };
+        if (chatId) body.chat_id = chatId;
+        const data = await api('/api/chat', { method: 'POST', body: JSON.stringify(body) });
+        if (data.chat_id) document.getElementById('chatId').value = data.chat_id;
+        appendChat('assistant', data.answer || JSON.stringify(data));
+      } catch (e) { appendChat('assistant', 'Error: ' + e.message); }
+    });
+    document.getElementById('btnChatStream').addEventListener('click', async () => {
+      const chatId = document.getElementById('chatId').value.trim();
+      const message = document.getElementById('chatMessage').value.trim();
+      if (!message) return;
+      appendChat('user', message);
+      try {
+        const body = { message, stream: true };
+        if (chatId) body.chat_id = chatId;
+        const r = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+        const reader = r.body.getReader();
+        const dec = new TextDecoder();
+        let full = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const chunk = dec.decode(value, { stream: true });
+          const lines = chunk.split('\n');
+          for (const line of lines) {
+            if (line.startsWith('data: ')) full += line.slice(6);
+          }
+        }
+        if (full) appendChat('assistant', full);
+      } catch (e) { appendChat('assistant', 'Error: ' + e.message); }
+    });
+
+    // 6. Time query
+    document.getElementById('btnTimeQuery').addEventListener('click', async () => {
+      const query = document.getElementById('timeQuery').value.trim();
+      const minutes = parseInt(document.getElementById('timeMinutes').value, 10) || 5;
+      try {
+        const data = await api('/api/retrieve', {
+          method: 'POST',
+          body: JSON.stringify({ query: query || 'Summarize the last 5 minutes', time_range_minutes_ago: minutes }),
+        });
+        out('timeOut', data);
+      } catch (e) { out('timeOut', e.message, true); }
+    });
+  </script>
+</body>
+</html>
